@@ -1,0 +1,1512 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>雙人英文記憶對戰｜陸地動物試用版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+            overflow-x: hidden;
+            -webkit-text-size-adjust: 100%;
+        }
+
+        body {
+            font-family: 'Arial Rounded MT Bold', 'Comic Sans MS', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+            overflow-x: hidden;
+            transition: background 0.5s ease;
+        }
+
+        button,
+        .card,
+        .sound-toggle {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: manipulation;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            flex-wrap: wrap;
+            /* 增加換行以適應小螢幕 */
+        }
+
+        .player-section {
+            flex: 1;
+            padding: 15px;
+            border-radius: 15px;
+            transition: all 0.3s;
+            min-width: 200px;
+            /* 確保玩家區塊不會太窄 */
+        }
+
+        .player-section.player1 {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E8E);
+            margin-right: 10px;
+        }
+
+        .player-section.player2 {
+            background: linear-gradient(135deg, #4ECDC4, #6EE0D8);
+            margin-left: 10px;
+        }
+
+        .player-section.active {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+        }
+
+        .player-name {
+            font-size: 1.8em;
+            color: white;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 10px;
+        }
+
+        .player-score {
+            font-size: 2.5em;
+            color: white;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .player-pairs {
+            font-size: 1.2em;
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 5px;
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            text-align: center;
+            padding: 10px;
+            width: 100%;
+            /* 在小螢幕上佔滿整行 */
+            order: 1;
+        }
+
+        .control-btn {
+            background: white;
+            color: #333;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.3em;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            font-weight: bold;
+            margin: 0;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-btn:active {
+            transform: translateY(0);
+        }
+
+        .word-topic-current {
+            width: 100%;
+            color: #553599;
+            background: rgba(255, 255, 255, 0.72);
+            border-radius: 14px;
+            padding: 6px 10px;
+            font-weight: bold;
+            font-size: 1.12rem;
+        }
+
+        .bank-btn {
+            background: rgba(255, 255, 255, 0.7);
+            color: #333;
+            border: 2px solid transparent;
+            padding: 10px 16px;
+            font-size: 1em;
+            border-radius: 18px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .word-bank-trigger {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 48px;
+            padding: 11px 20px;
+            background: linear-gradient(135deg, #ffd84d, #ff9f1c);
+            color: #3d2100;
+            border: 3px solid #fff;
+            box-shadow: 0 5px 0 #c65f00, 0 7px 16px rgba(128, 59, 0, 0.32);
+            font-size: 1.08em;
+        }
+
+        .word-bank-trigger svg {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .word-bank-trigger:hover {
+            background: linear-gradient(135deg, #ffe777, #ffb13b);
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #c65f00, 0 10px 20px rgba(128, 59, 0, 0.36);
+        }
+
+        .word-bank-trigger:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #c65f00, 0 4px 10px rgba(128, 59, 0, 0.28);
+        }
+
+        .word-bank-trigger:focus-visible,
+        .word-bank-card:focus-visible {
+            outline: 4px solid #1d4ed8;
+            outline-offset: 3px;
+        }
+
+        /* 調整玩家區塊的順序，使其在控制按鈕之後 */
+        .player-section.player1 {
+            order: 2;
+            margin: 5px;
+        }
+
+        .player-section.player2 {
+            order: 3;
+            margin: 5px;
+        }
+
+        .turn-indicator {
+            font-size: 1.5em;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            padding: 20px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(10, minmax(0, 1fr));
+            gap: 8px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            margin: 0 auto;
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        .card {
+            aspect-ratio: 1;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            min-height: 120px;
+            min-width: 0;
+            /* 維持最小高度 */
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched {
+            animation: matchedAnimation 0.6s;
+            pointer-events: none;
+        }
+
+        @keyframes matchedAnimation {
+            0% {
+                transform: scale(1) rotateY(180deg);
+            }
+
+            50% {
+                transform: scale(1.15) rotateY(180deg);
+            }
+
+            100% {
+                transform: scale(1) rotateY(180deg);
+            }
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backface-visibility: hidden;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            padding: 8px;
+            overflow: hidden;
+            /* 確保內容不溢出 */
+        }
+
+        .card-flip-button {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: 0;
+            border-radius: 12px;
+            cursor: inherit;
+        }
+
+        .card-front {
+            background: linear-gradient(45deg, #9333EA, #C084FC);
+            color: white;
+        }
+
+        .card-front .card-number {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .card-back {
+            background: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-back.player1-matched {
+            background: linear-gradient(45deg, #FFB6C1, #FFC0CB);
+            border: 3px solid #FF6B6B;
+        }
+
+        .card-back.player2-matched {
+            background: linear-gradient(45deg, #ADD8E6, #87CEEB);
+            border: 3px solid #4ECDC4;
+        }
+
+        .card-back.golden {
+            background: linear-gradient(45deg, #FFD700, #FFA500);
+            box-shadow: 0 0 25px gold;
+            animation: goldGlow 1.5s infinite alternate;
+        }
+
+        @keyframes goldGlow {
+            from {
+                box-shadow: 0 0 25px gold;
+            }
+
+            to {
+                box-shadow: 0 0 40px gold, 0 0 60px gold;
+            }
+        }
+
+        .card-content {
+            text-align: center;
+            width: 100%;
+        }
+
+        .card-emoji {
+            font-size: 3.5em;
+            margin-bottom: 5px;
+            filter: drop-shadow(2px 2px 4px rgba(0, 0, 0, 0.2));
+        }
+
+        .card-word {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            margin-top: 5px;
+            line-height: 1.2;
+            word-wrap: break-word;
+            /* 確保長單字換行 */
+        }
+
+        .bonus-indicator {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4em;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            display: none;
+            animation: bonusAnimation 1.5s;
+            pointer-events: none;
+        }
+
+        @keyframes bonusAnimation {
+            0% {
+                transform: translate(-50%, -50%) scale(0) rotate(0deg);
+                opacity: 0;
+            }
+
+            50% {
+                transform: translate(-50%, -50%) scale(1.5) rotate(180deg);
+                opacity: 1;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        dialog {
+            margin: auto;
+            background: transparent;
+            border: none;
+            width: min(600px, 96vw);
+            max-width: 96vw;
+            max-height: 96dvh;
+            border-radius: 24px;
+            color: #26243d;
+            scrollbar-color: #9189ba transparent;
+        }
+
+        dialog::backdrop { background: rgba(12, 8, 32, 0.84); }
+        body:has(dialog[open]) { overflow: hidden; }
+        #wordBankModal { width: min(900px, 96vw); }
+        #confirmModal { width: min(460px, 92vw); }
+        button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+
+        .game-over-content {
+            background: white;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+            /* 確保內容寬度 */
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            max-height: 90vh;
+            overflow-y: auto;
+            /* 內容過多時滾動 */
+        }
+
+        .winner-announcement {
+            font-size: 3em;
+            margin-bottom: 20px;
+            color: #6541b1;
+            font-weight: bold;
+        }
+
+        .final-scores {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            /* 換行 */
+        }
+
+        .final-player-score {
+            padding: 20px;
+            border-radius: 15px;
+            flex: 1;
+            margin: 10px;
+            min-width: 200px;
+            /* 最小寬度 */
+        }
+
+        .final-player-score.player1 {
+            background: linear-gradient(135deg, #FF6B6B, #FF8E8E);
+            color: white;
+        }
+
+        .final-player-score.player2 {
+            background: linear-gradient(135deg, #4ECDC4, #6EE0D8);
+            color: white;
+        }
+
+        .final-player-score h3 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+
+        .final-player-score p {
+            font-size: 1.3em;
+            margin: 5px 0;
+        }
+
+        .trophy {
+            font-size: 5em;
+            margin: 20px 0;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        /* 響應式調整 */
+        @media (max-width: 768px) {
+            body {
+                padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+            }
+
+            .game-header {
+                flex-direction: column;
+                gap: 8px;
+                padding: 10px;
+                border-radius: 14px;
+                margin-bottom: 8px;
+            }
+
+            .player-section {
+                width: 100%;
+                min-width: 0;
+                padding: 10px;
+                margin: 5px 0 !important;
+                /* 強制移除左右間距 */
+            }
+
+            .player-section.active {
+                transform: none;
+            }
+
+            .game-controls {
+                order: 0;
+                /* 控制按鈕在最上面 */
+                padding: 0;
+            }
+
+            .control-btn,
+            .bank-btn,
+            .confirm-btn {
+                min-height: 44px;
+            }
+
+            .control-btn {
+                padding: 11px 16px;
+                font-size: 1.05em;
+            }
+
+            .player-name {
+                font-size: 1.35em;
+                margin-bottom: 4px;
+            }
+
+            .player-score {
+                font-size: 1.9em;
+            }
+
+            .player-section.player1 {
+                order: 1;
+            }
+
+            .player-section.player2 {
+                order: 2;
+            }
+
+            .turn-indicator {
+                padding: 8px;
+                font-size: 1.05em;
+            }
+
+            .game-over-content,
+            .confirm-content {
+                max-height: calc(100dvh - 16px);
+                padding: 20px;
+                border-radius: 18px;
+            }
+
+            .winner-announcement {
+                font-size: 2em;
+            }
+
+            .trophy {
+                font-size: 3.2em;
+                margin: 8px 0 14px;
+            }
+        }
+
+        /* 平板優化 */
+        @media (min-width: 768px) and (max-width: 1024px) {
+            .game-board {
+                grid-template-columns: repeat(8, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .card {
+                min-height: 100px;
+            }
+
+            .card-emoji {
+                font-size: 3em;
+            }
+
+        }
+
+        /* 手機橫向模式 */
+        @media (max-width: 767px) and (orientation: landscape) {
+            .game-board {
+                grid-template-columns: repeat(10, minmax(0, 1fr));
+                gap: 4px;
+                padding: 8px;
+                border-radius: 12px;
+            }
+
+            .card {
+                min-height: 0;
+            }
+
+            .card-emoji {
+                font-size: clamp(1.2rem, 4vw, 2em);
+            }
+
+            .card-word {
+                font-size: clamp(0.58rem, 2.2vw, 0.8em);
+            }
+
+        }
+
+        /* 手機直向模式 */
+        @media (max-width: 767px) and (orientation: portrait) {
+            .game-board {
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 4px;
+                padding: 8px;
+                border-radius: 12px;
+            }
+
+            .card {
+                min-height: 0;
+            }
+
+            .card-emoji {
+                font-size: clamp(1.3rem, 8vw, 2.4em);
+            }
+
+            .card-word {
+                font-size: clamp(0.6rem, 3vw, 0.85em);
+            }
+
+        }
+
+        .sound-toggle {
+            border: none;
+            background: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            transition: box-shadow 0.3s, background-color 0.3s;
+        }
+
+        .sound-toggle:hover {
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        }
+
+        .notification {
+            position: fixed;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 15px;
+            font-size: 1.5em;
+            font-weight: bold;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            display: none;
+            animation: slideInRight 0.5s;
+            z-index: 1500;
+        }
+
+        .word-bank-content {
+            position: relative;
+            max-width: 900px;
+        }
+
+        .word-bank-close {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            padding: 0;
+            border: none;
+            border-radius: 50%;
+            background: #f3f4f6;
+            color: #333;
+            font-size: 30px;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .word-bank-close:hover {
+            background: #e5e7eb;
+        }
+
+        .word-bank-close:focus-visible {
+            outline: 3px solid #2563eb;
+            outline-offset: 3px;
+        }
+
+        .word-bank-summary {
+            color: #555;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+
+        .word-bank-section {
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .word-bank-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 8px;
+        }
+
+        .word-bank-card {
+            display: grid;
+            grid-template-columns: 42px minmax(0, 1fr) 24px;
+            gap: 8px;
+            align-items: center;
+            background: #f8f9fb;
+            color: inherit;
+            border: 2px solid #d8dce5;
+            border-radius: 8px;
+            padding: 8px;
+            min-height: 64px;
+            width: 100%;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s, transform 0.2s;
+        }
+
+        .word-bank-card:hover {
+            background: #eef4ff;
+            border-color: #4f72d8;
+            box-shadow: 0 4px 12px rgba(42, 70, 150, 0.18);
+        }
+
+        .word-bank-card:active {
+            transform: scale(0.98);
+            background: #dfeaff;
+        }
+
+        .word-bank-speaker {
+            width: 22px;
+            height: 22px;
+            fill: none;
+            stroke: #3659bd;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .word-bank-visual {
+            font-size: 1.8em;
+            text-align: center;
+        }
+
+        .word-bank-word {
+            display: block;
+            font-weight: bold;
+            color: #222;
+            overflow-wrap: anywhere;
+        }
+
+        .word-bank-chinese {
+            display: block;
+            color: #555;
+            font-size: 0.92em;
+        }
+
+        .confirm-content {
+            background: white;
+            padding: 28px;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 460px;
+            width: min(92vw, 460px);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        .confirm-icon {
+            font-size: 3.5em;
+            margin-bottom: 10px;
+        }
+
+        .confirm-title {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 12px;
+        }
+
+        .confirm-message {
+            font-size: 1.15em;
+            color: #444;
+            line-height: 1.5;
+            margin-bottom: 22px;
+        }
+
+        .confirm-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .confirm-btn {
+            border: none;
+            padding: 12px 24px;
+            font-size: 1.15em;
+            border-radius: 24px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .confirm-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
+        }
+
+        .confirm-btn-cancel {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .confirm-btn-ok {
+            background: #5940a7;
+            color: white;
+        }
+
+
+        .game-controls { gap: 12px; }
+        @media (min-width: 769px) {
+            .player-section { display: flex; align-items: center; gap: 14px; }
+            .player-section.active { transform: scale(1.015); }
+            .player-name { margin: 0; font-size: 1.45rem; }
+            .player-score { margin-left: auto; font-size: 2rem; }
+            .player-pairs { margin: 0; font-size: 1rem; }
+        }
+        .game-controls .control-btn { font-size: 1.05rem; padding: 12px 20px; }
+        .sound-toggle { width: 48px; height: 48px; font-size: 1.45rem; }
+        .card { width: 100%; container-type: inline-size; }
+        .card-face { padding: 3px; }
+        .card-emoji { font-size: min(40cqw, 3.3rem); line-height: 1.2; margin: 0; }
+        .card-word { font-size: clamp(10px, 13cqw, 1.08rem); margin-top: 2px; }
+        .game-over-content:focus-visible { outline: 3px solid #6541b1; outline-offset: -3px; }
+        .word-bank-visual, .card-emoji { position: relative; }
+        .word-bank-visual sup { top: 0; right: 0; }
+        .card-emoji sup { top: 0; left: 72%; }
+        .card-emoji sup, .word-bank-visual sup {
+            position: absolute;
+            font-size: 0.49em;
+            line-height: 1;
+        }
+        .card-mark { font-size: clamp(10px, 12cqw, 1rem); font-weight: bold; color: #513100; }
+        .card-front .card-number { font-size: min(44cqw, 2.5rem); }
+        .word-bank-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); }
+        .word-bank-card { grid-template-columns: 38px minmax(0, 1fr) 20px; gap: 5px; }
+        .player-name, .player-score, .player-pairs, .final-player-score:is(.player1,.player2) {
+            color: #24193d;
+            text-shadow: none;
+        }
+        .notification, .bonus-indicator { color: #402600; pointer-events: none; }
+        .voice-status { font-size: 0.95rem; color: #842d0f; }
+        #voiceStatus { width: 100%; }
+        .voice-status:empty { display: none; }
+
+        @media (max-width: 768px) {
+            .game-header { flex-direction: row; }
+            .player-section { flex: 1 1 40%; text-align: center; }
+            .player-name { font-size: 1.1rem; }
+            .player-pairs { font-size: 1rem; }
+            .game-controls { gap: 8px; }
+            .game-controls .control-btn, .word-bank-trigger {
+                font-size: 0.95rem;
+                padding: 8px 10px;
+                min-height: 44px;
+            }
+            .sound-toggle { width: 44px; height: 44px; }
+            .card { min-height: 98px; }
+            .card-emoji { font-size: min(40cqw, 2.1rem); }
+            .winner-announcement { font-size: 1.8rem; }
+            .trophy { margin: 8px 0; }
+        }
+
+        @media (max-width: 560px) and (orientation: landscape) {
+            .game-board { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 410px) {
+            .game-controls .word-bank-trigger { flex-basis: 100%; }
+            .game-board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%) translateY(-50%);
+            }
+
+            to {
+                transform: translateX(0) translateY(-50%);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="game-header">
+        <div class="player-section player1" id="player1Section">
+            <div class="player-name">🎮 玩家 1</div>
+            <div class="player-score" id="player1Score">0</div>
+            <div class="player-pairs">配對 <span id="player1Pairs">0</span></div>
+        </div>
+
+        <div class="game-controls">
+            <div class="word-topic-current">陸地動物 ・ 經典模式（試用版）</div>
+            <button class="bank-btn word-bank-trigger" type="button" onclick="showWordBank()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11a3 3 0 0 1 3 3v15a3 3 0 0 0-3-3H4z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H14v18a3 3 0 0 1 3-3h3z"/></svg>
+                動物單字
+            </button>
+            <button class="control-btn" onclick="confirmNewGame()">🎲 新遊戲</button>
+            <button class="control-btn" onclick="showHelp()">❓ 說明</button>
+            <button class="sound-toggle" type="button" id="soundToggle" onclick="toggleSound()" aria-label="朗讀單字" aria-pressed="true">🔊</button>
+            <div class="voice-status" role="status" id="voiceStatus"></div>
+        </div>
+
+        <div class="player-section player2" id="player2Section">
+            <div class="player-name">🎯 玩家 2</div>
+            <div class="player-score" id="player2Score">0</div>
+            <div class="player-pairs">配對 <span id="player2Pairs">0</span></div>
+        </div>
+    </div>
+
+    <div class="turn-indicator" id="turnIndicator">
+        🎮 玩家 1 的回合
+    </div>
+
+    <div class="game-board" id="gameBoard"></div>
+
+    <div class="bonus-indicator" id="bonusIndicator"></div>
+    <div class="notification" id="notification"></div>
+
+    <dialog id="helpModal" aria-label="遊戲規則">
+        <div class="game-over-content" tabindex="-1" autofocus>
+            <div class="trophy">📖</div>
+            <div class="winner-announcement" style="font-size: 2.5em; margin-bottom: 20px;">遊戲規則</div>
+
+            <div style="text-align: left; font-size: 1.1em; line-height: 1.6; margin-bottom: 30px;">
+                <p>👥 兩位玩家輪流翻牌</p>
+                <p>🎯 <strong>一次翻三張牌</strong>，試著找出其中的<strong>一對</strong></p>
+                <p>🔊 翻牌時會用 Google 英文語音依序朗讀單字。點選喇叭可開啟或關閉朗讀。</p>
+                <p>🔄 <strong>無論是否配對成功，都會換邊</strong></p>
+                <br>
+                <p>每配對成功一組得 10 分。配到 ⭐ 金色卡片時分數加倍，配到 🎁 獎勵卡片再加 5 分。</p>
+                <br>
+                <p>🏆 最後只剩兩張牌時，翻開兩張就能配對。找齊 30 組後，分數較高的玩家獲勝。</p>
+            </div>
+
+            <button class="control-btn" onclick="closeHelpModal()">知道了</button>
+        </div>
+    </dialog>
+
+    <dialog id="wordBankModal" aria-label="陸地動物單字">
+        <div class="game-over-content word-bank-content">
+            <button class="word-bank-close" type="button" onclick="closeWordBank()" aria-label="關閉單字表，返回遊戲" title="返回遊戲">&times;</button>
+            <div class="trophy">📚</div>
+            <div class="winner-announcement">陸地動物</div>
+            <div class="word-bank-summary">共 30 個單字，點選任一動物聽 Google 英文發音。
+                <p class="voice-status" role="status" id="bankVoiceStatus"></p>
+            </div>
+            <div id="wordBankList"></div>
+            <button class="control-btn" onclick="closeWordBank()">關閉</button>
+        </div>
+    </dialog>
+
+    <dialog id="gameOverModal" aria-labelledby="winnerAnnouncement">
+        <div class="game-over-content" tabindex="-1" autofocus>
+            <div class="trophy">🏆</div>
+            <div class="winner-announcement" id="winnerAnnouncement">遊戲結束！</div>
+
+            <div class="final-scores">
+                <div class="final-player-score player1">
+                    <h3>🎮 玩家 1</h3>
+                    <p>分數 <span id="finalScore1">0</span></p>
+                    <p>配對 <span id="finalPairs1">0</span></p>
+                </div>
+                <div class="final-player-score player2">
+                    <h3>🎯 玩家 2</h3>
+                    <p>分數 <span id="finalScore2">0</span></p>
+                    <p>配對 <span id="finalPairs2">0</span></p>
+                </div>
+            </div>
+
+            <button class="control-btn" onclick="closeModal()">再玩一次</button>
+        </div>
+    </dialog>
+
+    <dialog id="confirmModal" aria-labelledby="confirmTitle">
+        <div class="confirm-content">
+            <div class="confirm-icon">🎲</div>
+            <div class="confirm-title" id="confirmTitle">開始新遊戲</div>
+            <div class="confirm-message">確定要重新開始嗎？目前這一局會被清除。</div>
+            <form method="dialog" class="confirm-actions">
+                <button class="confirm-btn confirm-btn-cancel" autofocus>取消</button>
+                <button class="confirm-btn confirm-btn-ok" onclick="startGame()">新遊戲</button>
+            </form>
+        </div>
+    </dialog>
+
+    <script>
+        const animals = [
+            { word: "lion", emoji: "🦁", chinese: "獅子" },
+            { word: "tiger", emoji: "🐯", chinese: "老虎" },
+            { word: "elephant", emoji: "🐘", chinese: "大象" },
+            { word: "monkey", emoji: "🐵", chinese: "猴子" },
+            { word: "panda", emoji: "🐼", chinese: "熊貓" },
+            { word: "zebra", emoji: "🦓", chinese: "斑馬" },
+            { word: "giraffe", emoji: "🦒", chinese: "長頸鹿" },
+            { word: "kangaroo", emoji: "🦘", chinese: "袋鼠" },
+            { word: "koala", emoji: "🐨", chinese: "無尾熊" },
+            { word: "rabbit", emoji: "🐰", chinese: "兔子" },
+            { word: "squirrel", emoji: "🐿️", chinese: "松鼠" },
+            { word: "hedgehog", emoji: "🦔", chinese: "刺蝟" },
+            { word: "wolf", emoji: "🐺", chinese: "狼" },
+            { word: "fox", emoji: "🦊", chinese: "狐狸" },
+            { word: "bear", emoji: "🐻", chinese: "熊" },
+            { word: "polar bear", emoji: "🐻<sup>❄️</sup>", chinese: "北極熊" },
+            { word: "deer", emoji: "🦌", chinese: "鹿" },
+            { word: "horse", emoji: "🐴", chinese: "馬" },
+            { word: "cow", emoji: "🐮", chinese: "牛" },
+            { word: "pig", emoji: "🐷", chinese: "豬" },
+            { word: "sheep", emoji: "🐑", chinese: "羊" },
+            { word: "goat", emoji: "🐐", chinese: "山羊" },
+            { word: "camel", emoji: "🐫", chinese: "駱駝" },
+            { word: "llama", emoji: "🦙", chinese: "駱馬" },
+            { word: "hippopotamus", emoji: "🦛", chinese: "河馬" },
+            { word: "rhinoceros", emoji: "🦏", chinese: "犀牛" },
+            { word: "gorilla", emoji: "🦍", chinese: "大猩猩" },
+            { word: "raccoon", emoji: "🦝", chinese: "浣熊" },
+            { word: "otter", emoji: "🦦", chinese: "水獺" },
+            { word: "bat", emoji: "🦇", chinese: "蝙蝠" },
+        ];
+
+        let gameState;
+        const help = document.getElementById('helpModal');
+        const bank = document.getElementById('wordBankModal');
+        const result = document.getElementById('gameOverModal');
+        const confirmation = document.getElementById('confirmModal');
+
+        function startGame() {
+            cancelRunTimers();
+            stopWordAudio();
+            gameState = {
+                cards: shuffleArray(animals.flatMap(wordData => [
+                    { wordData, matchedBy: null },
+                    { wordData, matchedBy: null }
+                ])),
+                currentPlayer: 1,
+                player1Score: 0,
+                player2Score: 0,
+                player1Pairs: 0,
+                player2Pairs: 0,
+                gameActive: true,
+                soundEnabled: gameState?.soundEnabled ?? true,
+                flippedCards: []
+            };
+            const indices = shuffleArray(gameState.cards.map((_, i) => i));
+            gameState.goldenCards = new Set(indices.slice(0, 5));
+            gameState.bonusCards = new Set(indices.slice(5, 8));
+            renderBoard();
+            updateUI();
+        }
+
+        function confirmNewGame() {
+            confirmation.showModal();
+        }
+
+        let runGeneration = 0;
+        const runTimers = new Set();
+        function scheduleRun(callback, delay) {
+            const generation = runGeneration;
+            const id = setTimeout(() => {
+                runTimers.delete(id);
+                if (generation === runGeneration) callback();
+            }, delay);
+            runTimers.add(id);
+            return id;
+        }
+        function cancelRunTimers() {
+            runGeneration++;
+            for (const id of runTimers) clearTimeout(id);
+            runTimers.clear();
+            document.getElementById('bonusIndicator').style.display = 'none';
+            document.getElementById('notification').style.display = 'none';
+        }
+
+        // 洗牌函數
+        function shuffleArray(array) {
+            const newArray = [...array];
+            for (let i = newArray.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+            }
+            return newArray;
+        }
+
+        // 渲染遊戲板
+        function renderBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+
+            gameState.cards.forEach((card, index) => {
+                const cardElement = createCardElement(card, index);
+                board.appendChild(cardElement);
+            });
+        }
+
+        // 創建卡片元素
+        function createCardElement(card, index) {
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'card';
+            cardDiv.dataset.index = index;
+
+            const isGolden = gameState.goldenCards.has(index);
+            const isBonus = gameState.bonusCards.has(index);
+
+            cardDiv.innerHTML = `
+                <div class="card-face card-front">
+                    <div class="card-number">${index + 1}</div>
+                </div>
+                <div class="card-face card-back ${isGolden ? 'golden' : ''}">
+                    <div class="card-content">
+                        <div class="card-emoji">${card.wordData.emoji}</div>
+                        <div class="card-word">${card.wordData.word}</div>
+                        ${isGolden ? '<div class="card-mark">⭐ x2</div>' : ''}
+                        ${isBonus ? '<div class="card-mark">🎁 +5</div>' : ''}
+                    </div>
+                </div>
+                <button class="card-flip-button" type="button" aria-label="第 ${index + 1} 張牌"></button>
+            `;
+
+            cardDiv.addEventListener('click', () => handleCardClick(index));
+
+            return cardDiv;
+        }
+
+        // 處理卡片點擊
+        function handleCardClick(index) {
+            if (!gameState.gameActive) return;
+
+            const card = gameState.cards[index];
+            const cardElement = document.querySelector(`[data-index="${index}"]`);
+
+            // 檢查是否可以翻牌
+            if (gameState.flippedCards.length >= 3) return;
+            if (card.matchedBy !== null) return;
+            if (gameState.flippedCards.includes(index)) return;
+            // 防連點：卡片仍在翻回動畫中（畫面翻開、但已不在本回合翻牌清單），忽略點擊，避免狀態與畫面不同步
+            if (cardElement.classList.contains('flipped')) return;
+
+            // 翻牌
+            cardElement.classList.add('flipped');
+            gameState.flippedCards.push(index);
+
+            speakWord(card.wordData.word);
+
+            // 計算剩餘未配對牌數
+            const unmatchedCount = gameState.cards.filter(c => c.matchedBy === null).length;
+            const remainingUnflipped = unmatchedCount - gameState.flippedCards.length;
+
+            // 如果翻了3張，或剩最後2張都翻開了，就檢查配對
+            if (gameState.flippedCards.length === 3 ||
+                (gameState.flippedCards.length === 2 && remainingUnflipped === 0)) {
+                gameState.gameActive = false;
+                scheduleRun(() => checkMatch(), 1200);
+            }
+        }
+
+        // 檢查配對
+        function checkMatch() {
+            const [index1, index2, index3] = gameState.flippedCards;
+            const card1 = gameState.cards[index1];
+            const card2 = gameState.cards[index2];
+            // index3 可能不存在（最後只剩2張牌的情況）
+            const card3 = index3 !== undefined ? gameState.cards[index3] : null;
+
+            if (!card1 || !card2) return;
+            if (card1.wordData.word === card2.wordData.word) {
+                // 配對 1 & 2
+                handleSuccessfulMatch(index1, index2);
+                if (card3) handleFailedMatch(index3); // 翻回第3張
+            } else if (card3 && card1.wordData.word === card3.wordData.word) {
+                // 配對 1 & 3
+                handleSuccessfulMatch(index1, index3);
+                handleFailedMatch(index2); // 翻回第2張
+            } else if (card3 && card2.wordData.word === card3.wordData.word) {
+                // 配對 2 & 3
+                handleSuccessfulMatch(index2, index3);
+                handleFailedMatch(index1); // 翻回第1張
+            } else {
+                // 沒有配對
+                handleFailedMatch(index1, index2, ...(card3 ? [index3] : []));
+            }
+
+            scheduleRun(() => {
+                gameState.flippedCards = [];
+
+                gameState.currentPlayer = gameState.currentPlayer === 1 ? 2 : 1;
+                gameState.gameActive = true;
+                updateUI();
+                // 檢查遊戲是否結束
+                checkGameEnd();
+            }, 500);
+        }
+
+        // 處理成功配對
+        function handleSuccessfulMatch(index1, index2) {
+            const card1 = gameState.cards[index1];
+            const card2 = gameState.cards[index2];
+
+            // 標記為當前玩家配對
+            card1.matchedBy = gameState.currentPlayer;
+            card2.matchedBy = gameState.currentPlayer;
+
+            // 計算分數
+            let points = 10; // 基礎分數
+
+            // 檢查金色卡片
+            if (gameState.goldenCards.has(index1) || gameState.goldenCards.has(index2)) {
+                points *= 2;
+                showBonus('⭐ 雙倍分數！');
+            }
+
+            // 檢查獎勵卡片
+            if (gameState.bonusCards.has(index1) || gameState.bonusCards.has(index2)) {
+                points += 5;
+                showNotification('🎁 獎勵加分 +5！');
+            }
+
+            // 更新分數
+            if (gameState.currentPlayer === 1) {
+                gameState.player1Score += points;
+                gameState.player1Pairs++;
+            } else {
+                gameState.player2Score += points;
+                gameState.player2Pairs++;
+            }
+
+            // 動畫效果
+            const cardElement1 = document.querySelector(`[data-index="${index1}"]`);
+            const cardElement2 = document.querySelector(`[data-index="${index2}"]`);
+            cardElement1.classList.add('matched');
+            cardElement2.classList.add('matched');
+
+            // 只更新這一對的玩家顏色，保留其餘 58 張牌與翻牌動畫。
+            scheduleRun(() => {
+                [index1, index2].forEach(index => {
+                    const back = document.querySelector(`[data-index="${index}"] .card-back`);
+                    if (!back) return;
+                    back.classList.toggle('player1-matched', gameState.cards[index].matchedBy === 1);
+                    back.classList.toggle('player2-matched', gameState.cards[index].matchedBy === 2);
+                });
+            }, 500);
+        }
+
+        // 處理失敗配對
+        function handleFailedMatch(...indices) {
+            // 先讓 checkMatch 完成切換玩家，再翻回未配對牌，避免畫面停在舊玩家回合。
+            scheduleRun(() => {
+                indices.forEach(index => {
+                    const cardEl = document.querySelector(`[data-index="${index}"]`);
+                    if (cardEl && !gameState.flippedCards.includes(index)) cardEl.classList.remove('flipped');
+                });
+            }, 650);
+        }
+
+        // 顯示獎勵提示
+        function showBonus(text) {
+            const indicator = document.getElementById('bonusIndicator');
+            indicator.textContent = text;
+            indicator.style.display = 'block';
+            scheduleRun(() => {
+                indicator.style.display = 'none';
+            }, 1500);
+        }
+
+        // 顯示特殊加分提示
+        function showNotification(text) {
+            const notification = document.getElementById('notification');
+            notification.textContent = text;
+            notification.style.display = 'block';
+            scheduleRun(() => {
+                notification.style.display = 'none';
+            }, 2000);
+        }
+
+        function updateUI() {
+            // 更新分數
+            document.getElementById('player1Score').textContent = gameState.player1Score;
+            document.getElementById('player2Score').textContent = gameState.player2Score;
+            document.getElementById('player1Pairs').textContent = gameState.player1Pairs;
+            document.getElementById('player2Pairs').textContent = gameState.player2Pairs;
+
+            // 更新回合指示
+            const turnIndicator = document.getElementById('turnIndicator');
+            turnIndicator.textContent = gameState.currentPlayer === 1 ?
+                '🎮 玩家 1 的回合' : '🎯 玩家 2 的回合';
+
+            // 更新玩家區域高亮
+            const player1Section = document.getElementById('player1Section');
+            const player2Section = document.getElementById('player2Section');
+
+            if (gameState.currentPlayer === 1) {
+                player1Section.classList.add('active');
+                player2Section.classList.remove('active');
+            } else {
+                player1Section.classList.remove('active');
+                player2Section.classList.add('active');
+            }
+
+            // 更新背景顏色
+            const body = document.body;
+            if (gameState.currentPlayer === 1) {
+                body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+            } else {
+                body.style.background = 'linear-gradient(135deg, #4ECDC4 0%, #5b86e5 100%)'; // 玩家 2 的背景
+            }
+        }
+
+        // 檢查遊戲結束
+        function checkGameEnd() {
+            const totalMatched = gameState.player1Pairs + gameState.player2Pairs;
+            if (totalMatched === animals.length) {
+                endGame();
+            }
+        }
+
+        // 結束遊戲
+        function endGame() {
+            // 決定勝者
+            let winner = '平手！';
+            if (gameState.player1Score > gameState.player2Score) {
+                winner = '🎮 玩家 1 獲勝！';
+            } else if (gameState.player2Score > gameState.player1Score) {
+                winner = '🎯 玩家 2 獲勝！';
+            }
+
+            // 顯示結果
+            document.getElementById('winnerAnnouncement').textContent = winner;
+            document.getElementById('finalScore1').textContent = gameState.player1Score;
+            document.getElementById('finalPairs1').textContent = gameState.player1Pairs;
+            document.getElementById('finalScore2').textContent = gameState.player2Score;
+            document.getElementById('finalPairs2').textContent = gameState.player2Pairs;
+
+            gameState.gameActive = false;
+            result.showModal();
+            result.firstElementChild.scrollTop = 0;
+        }
+
+        function closeModal() { result.close(); }
+        result.addEventListener('close', startGame);
+        function showHelp() {
+            help.showModal();
+            help.firstElementChild.scrollTop = 0;
+        }
+        function closeHelpModal() { help.close(); }
+        function showWordBank() {
+            bank.showModal();
+            bank.querySelector('.word-bank-content').scrollTop = 0;
+        }
+        function closeWordBank() { bank.close(); }
+        bank.addEventListener('close', stopWordAudio);
+
+        function renderWordBank() {
+            const container = document.getElementById('wordBankList');
+            container.innerHTML = `
+                <section class="word-bank-section">
+                    <div class="word-bank-grid">
+                        ${animals.map((item, wordIndex) => `
+                            <button class="word-bank-card" type="button" data-word-index="${wordIndex}" aria-label="播放 ${item.word} 的英文發音">
+                                <span class="word-bank-visual">${item.emoji}</span>
+                                <span>
+                                    <span class="word-bank-word">${item.word}</span>
+                                    <span class="word-bank-chinese">${item.chinese}</span>
+                                </span>
+                                <svg class="word-bank-speaker" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M18 6a8 8 0 0 1 0 12"/></svg>
+                            </button>
+                        `).join('')}
+                    </div>
+                </section>
+            `;
+
+            container.querySelectorAll('.word-bank-card').forEach(button => {
+                button.addEventListener('click', () => {
+                    const item = animals[Number(button.dataset.wordIndex)];
+                    if (item) speakWord(item.word, { preview: true });
+                });
+            });
+        }
+
+        // 切換音效
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            const soundToggle = document.getElementById('soundToggle');
+            soundToggle.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+            soundToggle.setAttribute('aria-pressed', String(gameState.soundEnabled));
+            if (!gameState.soundEnabled) stopWordAudio();
+            updateVoiceStatus();
+        }
+
+        const speech = window.speechSynthesis;
+        const queue = [];
+        let currentSpeech;
+        let voice;
+        let watchdog;
+
+        function updateVoiceStatus(error = '') {
+            const muted = !gameState.soundEnabled;
+            const message = error || (voice ? '' : '找不到 Google 英文語音，請使用提供此語音的 Chrome 瀏覽器。');
+            document.getElementById('voiceStatus').textContent = muted ? '' : message;
+            document.getElementById('bankVoiceStatus').textContent = muted ? '已靜音，請回到遊戲開啟喇叭。' : message;
+        }
+
+        function loadVoice() {
+            const available = window.SpeechSynthesisUtterance ? speech?.getVoices() : [];
+            const google = (available ?? []).filter(v =>
+                /^Google\b/i.test(v.name) && /^en(?:[-_]|$)/i.test(v.lang));
+            voice = google.find(v => /^en[-_]US$/i.test(v.lang)) || google[0];
+            updateVoiceStatus();
+        }
+
+        function stopWordAudio() {
+            queue.length = 0;
+            clearTimeout(watchdog);
+            if (currentSpeech) {
+                currentSpeech = null;
+                speech.cancel();
+            }
+        }
+
+        function speakWord(text, { preview = false } = {}) {
+            if (!gameState.soundEnabled) return;
+            if (!voice) loadVoice();
+            if (preview) queue.length = 0;
+            queue.push(text);
+            if (!currentSpeech) playNext();
+        }
+
+        function playNext() {
+            if (!queue.length) return;
+            if (!voice) {
+                queue.length = 0;
+                updateVoiceStatus();
+                return;
+            }
+
+            const word = new SpeechSynthesisUtterance(queue.shift());
+            word.voice = voice;
+            word.lang = voice.lang;
+            word.rate = 0.9;
+            word.pitch = 1.1;
+            currentSpeech = word;
+
+            function finish(failed) {
+                if (word !== currentSpeech) return;
+                clearTimeout(watchdog);
+                currentSpeech = null;
+                if (failed) speech.cancel();
+                updateVoiceStatus(failed ? 'Google 語音暫時無法播放，請檢查網路後再試。' : '');
+                playNext();
+            }
+
+            word.onend = () => finish(false);
+            word.onerror = () => finish(true);
+            watchdog = setTimeout(() => finish(true), 5500);
+            try {
+                if (speech.paused) speech.resume();
+                speech.speak(word);
+            } catch {
+                finish(true);
+            }
+        }
+
+        renderWordBank();
+        startGame();
+        speech?.addEventListener('voiceschanged', loadVoice);
+        loadVoice();
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopWordAudio();
+        });
+        window.addEventListener('pagehide', stopWordAudio);
+    </script>
+</body>
+
+</html>
